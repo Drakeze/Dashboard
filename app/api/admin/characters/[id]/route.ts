@@ -1,16 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { headers } from 'next/headers';
-import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { getAdminSession } from '@/lib/admin';
+import { getPrisma } from '@/lib/prisma';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
-  const session = await auth.api.getSession({ headers: await headers() });
-
-  if (!session || session.user.email !== process.env.ADMIN_EMAIL) {
+  if (!(await getAdminSession())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -21,6 +18,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
   }
 
+  const prisma = await getPrisma();
   await prisma.character.update({
     where: { id },
     data: { status: body.status },
