@@ -1,11 +1,12 @@
 
 generator client {
-  provider = "prisma-client-js"
+  provider   = "prisma-client-js"
+  engineType = "client"
 }
 
 datasource db {
-  provider = "mongodb"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = "file:./unused.db" // schema-tooling only; runtime uses the D1 binding
 }
 
 enum CharacterCategory {
@@ -22,7 +23,7 @@ enum SubmissionStatus {
 }
 
 model Character {
-  id            String            @id @default(auto()) @map("_id") @db.ObjectId
+  id            String            @id @default(cuid())
   name          String
   category      CharacterCategory
   race          String
@@ -37,18 +38,18 @@ model Character {
   intelligence  Int
   wisdom        Int
   charisma      Int
-  skills        String[]
-  equipment     String[]
+  skills        Json
+  equipment     Json
   backstory     String
-  achievements  String[]
-  relationships Json[]
+  achievements  Json
+  relationships Json
   status        SubmissionStatus  @default(APPROVED)
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
 }
 
 model User {
-  id            String    @id @map("_id")
+  id            String    @id
   name          String
   email         String
   emailVerified Boolean   @default(false)
@@ -63,7 +64,7 @@ model User {
 }
 
 model Session {
-  id        String   @id @map("_id")
+  id        String   @id
   expiresAt DateTime
   token     String
   createdAt DateTime @default(now())
@@ -79,7 +80,7 @@ model Session {
 }
 
 model Account {
-  id                    String    @id @map("_id")
+  id                    String    @id
   accountId             String
   providerId            String
   userId                String
@@ -99,7 +100,7 @@ model Account {
 }
 
 model Verification {
-  id         String   @id @map("_id")
+  id         String   @id
   identifier String
   value      String
   expiresAt  DateTime

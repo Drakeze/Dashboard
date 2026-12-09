@@ -8,7 +8,7 @@ A SaaS-dashboard-styled directory of fictional characters, built with **Next.js*
 
 Live, static-data app. All character data currently lives in `lib/character-data.ts` — there is no database yet.
 
-**Planned Phase 2:** viewer-submitted characters via an approval queue, backed by Prisma + MongoDB (matching the rest of the Drakeze ecosystem). Not implemented yet.
+The approval queue for viewer-submitted characters is implemented, backed by Prisma + Cloudflare D1 (see `.env.example` for setup).
 
 ---
 
