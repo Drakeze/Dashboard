@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { getPrisma } from '@/lib/prisma';
 import { characterSubmissionSchema } from '@/lib/schemas/character-submission';
 
 export async function POST(request: NextRequest) {
@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
 
   const { imageUrl, ...data } = parsed.data;
 
-  const character = await prisma.character.create({
+  const character = await (await getPrisma()).character.create({
     data: {
       ...data,
       // character-card/detail components fall back to a generic icon for any

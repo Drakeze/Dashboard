@@ -1,4 +1,4 @@
-import { prisma } from './prisma';
+import { getPrisma } from './prisma';
 import type { Character } from './types';
 import type { Character as PrismaCharacter } from '@prisma/client';
 
@@ -21,27 +21,24 @@ function toCharacter(row: PrismaCharacter): Character {
       wisdom: row.wisdom,
       charisma: row.charisma,
     },
-    skills: row.skills,
-    equipment: row.equipment,
+    skills: row.skills as string[],
+    equipment: row.equipment as string[],
     backstory: row.backstory,
-    achievements: row.achievements,
+    achievements: row.achievements as string[],
     relationships: row.relationships as unknown as Character['relationships'],
   };
 }
 
 export async function getCharacters(): Promise<Character[]> {
-  const rows = await prisma.character.findMany({
+  const rows = await (await getPrisma()).character.findMany({
     where: { status: 'APPROVED' },
     orderBy: { name: 'asc' },
   });
   return rows.map(toCharacter);
 }
 
-const OBJECT_ID_PATTERN = /^[0-9a-fA-F]{24}$/;
-
 export async function getCharacterById(id: string): Promise<Character | null> {
-  if (!OBJECT_ID_PATTERN.test(id)) return null;
-  const row = await prisma.character.findUnique({ where: { id } });
+  const row = await (await getPrisma()).character.findUnique({ where: { id } });
   if (!row || row.status !== 'APPROVED') return null;
   return toCharacter(row);
 }

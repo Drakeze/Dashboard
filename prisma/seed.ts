@@ -1,6 +1,11 @@
-import { PrismaClient, CharacterCategory } from '@prisma/client';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-const prisma = new PrismaClient();
+// Usage: bun run seed (local D1) | SEED_REMOTE=1 bun run seed (production D1).
+// Ids are fixed per key, so reseeding replaces rows in place.
+type CharacterCategory = 'TV_SHOW' | 'ANIME' | 'VIDEO_GAME' | 'COMIC_SUPERHERO';
 
 interface SeedRelationship {
   key: string;
@@ -184,39 +189,25 @@ const CHARACTERS: SeedCharacter[] = [
   },
 ];
 
-async function main() {
-  const keyToId = new Map<string, string>();
+const q = (v: unknown) =>
+  typeof v === 'number' ? String(v) : `'${(typeof v === 'string' ? v : JSON.stringify(v)).replace(/'/g, "''")}'`;
+const idFor = (key: string) => `seed_${key}`;
 
-  for (const char of CHARACTERS) {
-    const { key, relationships: _relationships, ...data } = char;
-    const created = await prisma.character.create({
-      data: { ...data, relationships: [], status: 'APPROVED' },
-    });
-    keyToId.set(key, created.id);
-  }
+const rows = CHARACTERS.map((c) => {
+  const relationships = c.relationships.map((r) => ({
+    characterId: idFor(r.key),
+    type: r.type,
+    description: r.description,
+  }));
+  const values = [
+    idFor(c.key), c.name, c.category, c.race, c.level, c.experience, c.imageUrl, c.bio, c.alignment,
+    c.strength, c.dexterity, c.constitution, c.intelligence, c.wisdom, c.charisma,
+    c.skills, c.equipment, c.backstory, c.achievements, relationships,
+  ].map(q);
+  return `INSERT OR REPLACE INTO "Character" ("id","name","category","race","level","experience","imageUrl","bio","alignment","strength","dexterity","constitution","intelligence","wisdom","charisma","skills","equipment","backstory","achievements","relationships","status","updatedAt") VALUES (${values.join(',')},'APPROVED',CURRENT_TIMESTAMP);`;
+});
 
-  for (const char of CHARACTERS) {
-    const id = keyToId.get(char.key)!;
-    await prisma.character.update({
-      where: { id },
-      data: {
-        relationships: char.relationships.map((rel) => ({
-          characterId: keyToId.get(rel.key),
-          type: rel.type,
-          description: rel.description,
-        })),
-      },
-    });
-  }
-
-  console.log(`Seeded ${CHARACTERS.length} characters.`);
-}
-
-main()
-  .catch((error) => {
-    console.error(error);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+const file = join(mkdtempSync(join(tmpdir(), 'seed-')), 'seed.sql');
+writeFileSync(file, rows.join('\n'));
+execFileSync('bunx', ['wrangler', 'd1', 'execute', 'DB', process.env.SEED_REMOTE ? '--remote' : '--local', '--file', file], { stdio: 'inherit' });
+console.log(`Seeded ${CHARACTERS.length} characters.`);

@@ -1,11 +1,11 @@
 import { requireAdmin } from '@/lib/admin';
-import { prisma } from '@/lib/prisma';
+import { getPrisma } from '@/lib/prisma';
 import { AdminQueue } from '@/components/admin-queue';
 
 export default async function AdminPage() {
   await requireAdmin();
 
-  const submissions = await prisma.character.findMany({
+  const submissions = await (await getPrisma()).character.findMany({
     where: { status: 'PENDING' },
     orderBy: { createdAt: 'asc' },
   });
